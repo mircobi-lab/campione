@@ -2,6 +2,7 @@
 #include "LcdFont.h"
 #include "YamahaToSf2.h"
 
+#include "MBStudioAccess.h"
 namespace ui = mbstudio::ui;
 namespace C = mbstudio::ui::colours;
 using namespace campione;
@@ -168,18 +169,18 @@ CampionePanel::Ctl& CampionePanel::add (Kind kind, const char* pid, const juce::
             if (param != nullptr) c->slider.setDoubleClickReturnValue (true, param->convertFrom0to1 (param->getDefaultValue()));
             if (juce::String (pid) == id::tone || juce::String (pid) == id::tune || juce::String (pid) == id::transpose)
                 c->slider.getProperties().set ("bipolar", true);
-            c->sa = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.state, pid, c->slider);
+            c->sa = mbstudio::ui::attach<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.state, pid, c->slider);
             c->slider.onValueChange = show;
             break;
         case Kind::combo:
             if (auto* ch = dynamic_cast<juce::AudioParameterChoice*> (param)) c->combo.addItemList (ch->choices, 1);
-            c->ca = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.state, pid, c->combo);
+            c->ca = mbstudio::ui::attach<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.state, pid, c->combo);
             c->combo.onChange = show;
             break;
         case Kind::toggle:
             c->button.setButtonText (label);
             c->button.setClickingTogglesState (true);
-            c->ba = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.state, pid, c->button);
+            c->ba = mbstudio::ui::attach<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.state, pid, c->button);
             c->button.onClick = show;
             break;
     }
@@ -597,6 +598,10 @@ CampioneEditor::CampioneEditor (CampioneProcessor& p) : AudioProcessorEditor (p)
     getConstrainer()->setFixedAspectRatio ((double) CampionePanel::baseW / CampionePanel::baseH);
     setResizeLimits (CampionePanel::baseW / 2, CampionePanel::baseH / 2, CampionePanel::baseW * 2, CampionePanel::baseH * 2);
     setSize (CampionePanel::baseW, CampionePanel::baseH);
+
+    // regole Apple: VoiceOver e Tab su tutti i controlli, menu standard nell'app Standalone del Mac
+    mbstudio::ui::makeAccessible (*this);
+    mbstudio::ui::installStandaloneMenu ("https://github.com/mircobi-lab/campione#readme");
 }
 
 CampioneEditor::~CampioneEditor() { setLookAndFeel (nullptr); }
