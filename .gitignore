@@ -1,2 +1,5 @@
 build/
 *.wav
+
+# grafo di graphify, si rigenera con: graphify update .
+graphify-out/
