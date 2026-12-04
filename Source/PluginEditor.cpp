@@ -3,6 +3,7 @@
 #include "YamahaToSf2.h"
 
 #include "MBStudioAccess.h"
+#include "MBStudioLookAndFeel.h"
 namespace ui = mbstudio::ui;
 namespace C = mbstudio::ui::colours;
 using namespace campione;
@@ -125,7 +126,7 @@ CampionePanel::CampionePanel (CampioneProcessor& p)
         if (const auto notes = safeThis->proc.activeEngine().lastLoadNotes(); ! safeThis->proc.isLoading() && ! notes.isEmpty() && safeThis->proc.lastError().isEmpty())
         {
             safeThis->touched = safeThis->proc.activeEngine().currentFile().hasFileExtension ("sfz") ? "SFZ" : "YAMAHA";
-            safeThis->touchedValue = notes[0].toUpperCase();
+            safeThis->touchedValue = mbstudio::ui::upper (notes[0]);
             safeThis->touchedMs = juce::Time::getMillisecondCounter();
         }
         safeThis->updateLcd();
@@ -152,7 +153,7 @@ CampionePanel::Ctl& CampionePanel::add (Kind kind, const char* pid, const juce::
     auto show = [this, cp, param]
     {
         touched = cp->label;
-        touchedValue = param != nullptr ? param->getCurrentValueAsText().toUpperCase() : juce::String();
+        touchedValue = param != nullptr ? mbstudio::ui::upper (param->getCurrentValueAsText()) : juce::String();
         touchedMs = juce::Time::getMillisecondCounter();
         repaint (displayArea);
         repaint (cp->cell.expanded (6, 4));
@@ -238,7 +239,7 @@ void CampionePanel::saveSf2()
         {
             if (safeThis == nullptr) return;
             safeThis->touched = err.isEmpty() ? "SAVED" : "SAVE ERROR";
-            safeThis->touchedValue = err.isEmpty() ? f.getFileName().toUpperCase() : err;
+            safeThis->touchedValue = err.isEmpty() ? mbstudio::ui::upper (f.getFileName()) : err;
             safeThis->touchedMs = juce::Time::getMillisecondCounter();
             safeThis->repaint();
         });
@@ -291,7 +292,7 @@ void CampionePanel::showPresetMenu()
             bank = p.bank;
         }
         auto& m = multiBank ? bankMenu : menu;
-        m.addItem (i + 1, juce::String (p.number).paddedLeft ('0', 3) + "  " + p.name.toUpperCase(), true, i == cur);
+        m.addItem (i + 1, juce::String (p.number).paddedLeft ('0', 3) + "  " + mbstudio::ui::upper (p.name), true, i == cur);
     }
     if (multiBank && bank >= 0) menu.addSubMenu ("BANK " + juce::String (bank).paddedLeft ('0', 3), bankMenu);
     juce::Component::SafePointer<CampionePanel> safeThis (this);
@@ -355,7 +356,7 @@ void CampionePanel::paint (juce::Graphics& g)
         const bool loaded = proc.activeEngine().isLoaded() && cur >= 0 && cur < (int) list.size();
         g.setColour (C::print);
         g.setFont (ui::Fonts::display (28.f));
-        const juce::String title = loaded ? juce::String (cur + 1).paddedLeft ('0', 2) + "  " + list[(size_t) cur].name.toUpperCase()
+        const juce::String title = loaded ? juce::String (cur + 1).paddedLeft ('0', 2) + "  " + mbstudio::ui::upper (list[(size_t) cur].name)
                                           : juce::String ("NO SOUNDFONT");
         g.drawText (title, in.withHeight (30.f).withTrimmedRight (110.f), juce::Justification::centredLeft, true);
 
@@ -378,19 +379,19 @@ void CampionePanel::paint (juce::Graphics& g)
         const auto row2 = juce::Rectangle<float> (in.getX(), in.getY() + 34.f, in.getWidth(), 16.f);
         const auto row3 = juce::Rectangle<float> (in.getX(), in.getY() + 54.f, in.getWidth() - 130.f, 16.f);
         if (proc.isLoading())
-            line (row2, { { "LOADING", proc.loadingName().toUpperCase() + "  ..." } });
+            line (row2, { { "LOADING", mbstudio::ui::upper (proc.loadingName()) + "  ..." } });
         else if (proc.isSaving())
             line (row2, { { "SAVING SF2", "..." } });
         else if (proc.lastError().isNotEmpty())
-            line (row2, { { "ERROR", proc.lastError().toUpperCase() } });
+            line (row2, { { "ERROR", mbstudio::ui::upper (proc.lastError()) } });
         else if (loaded)
         {
             if (proc.multiMode())
                 line (row2, { { "GM/XG", "16 CH  -  CH 10 DRUMS" },
                               { "CH 1", juce::String (list[(size_t) cur].bank).paddedLeft ('0', 3) + ":" + juce::String (list[(size_t) cur].number).paddedLeft ('0', 3) },
-                              { "FILE", proc.activeEngine().currentFile().getFileName().toUpperCase() } });
+                              { "FILE", mbstudio::ui::upper (proc.activeEngine().currentFile().getFileName()) } });
             else
-                line (row2, { { "FILE", proc.activeEngine().currentFile().getFileName().toUpperCase() },
+                line (row2, { { "FILE", mbstudio::ui::upper (proc.activeEngine().currentFile().getFileName()) },
                               { "BANK", juce::String (list[(size_t) cur].bank).paddedLeft ('0', 3) },
                               { "PROG", juce::String (list[(size_t) cur].number).paddedLeft ('0', 3) } });
         }
